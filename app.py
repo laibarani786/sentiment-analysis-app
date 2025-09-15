@@ -1,47 +1,70 @@
-# Step 2: Import libraries
 import streamlit as st
 from transformers import pipeline
 
-# Step 3: Load pre-trained sentiment analysis model
-@st.cache_resource
+# Page setup
+st.set_page_config(page_title="Sentiment Analysis", layout="centered")
+
+# 🎨 Title
+st.markdown(
+    """
+    <div style='text-align: center;'>
+        <h1 style='color:#FF6F61;'>📝 Customer Review Sentiment</h1>
+        <h3 style='color:gray;'>Powered by DistilBERT 🤗</h3>
+        <p style='font-size:16px; color:#555;'>Analyze reviews in seconds 🚀</p>
+    </div>
+    """,
+    unsafe_allow_html=True
+)
+
+st.write("---")
+
+# Sidebar for options
+st.sidebar.header("Options")
+
+# Initialize session state for user input
+if "user_input" not in st.session_state:
+    st.session_state.user_input = ""
+
+# Buttons in sidebar
+if st.sidebar.button("🗑️ Clear Review"):
+    st.session_state.user_input = ""
+
+if st.sidebar.button("✨ New Analysis"):
+    st.session_state.user_input = ""
+
+# Load Model
+st.subheader("⚡ Load Pre-trained Model")
+@st.cache_data(show_spinner=False)
 def load_model():
     return pipeline("sentiment-analysis", model="distilbert-base-uncased-finetuned-sst-2-english")
 
-model = load_model()
+sentiment_pipeline = load_model()
+st.success("✅ Model Loaded Successfully")
 
-# Step 4: Streamlit App UI
-st.set_page_config(page_title="GlobalMart Review Sentiment Analyzer", page_icon="🛒", layout="centered")
+# Input Area
+st.subheader("📝 Enter Customer Review")
+st.session_state.user_input = st.text_area(
+    " ", 
+    value=st.session_state.user_input, 
+    placeholder="Type a review here..."
+)
 
-# Header
-st.markdown("""
-    <div style='text-align: center; background-color:#F0F8FF; padding:20px; border-radius:10px'>
-    <h1 style='color:#4B0082;'>🛒 GlobalMart Review Sentiment Analyzer 🛒</h1>
-    <p style='font-size:18px;'>Analyze customer reviews with a modern transformer model!</p>
-    </div>
-""", unsafe_allow_html=True)
+# Analyze Sentiment
+if st.button("📊 Analyze Sentiment"):
+    if st.session_state.user_input.strip():
+        result = sentiment_pipeline(st.session_state.user_input)[0]
+        sentiment = result["label"]
+        score = round(result["score"] * 100, 2)
 
-# Input box
-review_text = st.text_area("Enter a customer review:", placeholder="Type your review here...", height=150)
+        st.markdown(f"**📌 Review Entered:** {st.session_state.user_input}")
+        st.markdown(f"**📊 Sentiment Prediction:** {sentiment}")
+        st.markdown(f"**🔎 Confidence Score:** {score}%")
 
-# Analyze button
-if st.button("Analyze Sentiment"):
-    if review_text.strip() == "":
-        st.warning("⚠️ Please enter a review to analyze.")
-    else:
-        result = model(review_text)[0]  # Get first result
-        label = result['label']
-        score = result['score']
-        
-        # Emoji & color based on sentiment
-        if label == "POSITIVE":
-            emoji = "😊"
-            st.success(f"{emoji} Sentiment: **{label}** (Confidence: {score*100:.2f}%)")
+        if sentiment == "POSITIVE":
+            st.success("🌟 Positive Review! 👍")
         else:
-            emoji = "😡"
-            st.error(f"{emoji} Sentiment: **{label}** (Confidence: {score*100:.2f}%)")
+            st.error("⚠ Negative Review! 👎")
+    else:
+        st.warning("⚠ Please enter a review to analyze.")
 
-# Optional: Small footer
-st.markdown("---")
-st.markdown("""
-    <p style='text-align: center; color: gray;'>Built with 💜 by GlobalMart AI Team</p>
-""", unsafe_allow_html=True)
+st.write("---")
